@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-NZ"><head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tāmaki Makaurau Lakes</title><link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head><body class="home">
+<div id="map"></div>
+<div id="draft">Draft<span>: results will change</span></div>
+
+<main id="home">
+  <header><p class="super">Auckland Council Healthy Waters</p><h1>Tāmaki Makaurau Lakes</h1><p id="finding"></p><button type="button" id="projbtn">About the project</button><br><div class="logos"><img src="img/logo_ac.png" alt="Auckland Council"><img src="img/logo_limnotrack.jpg" alt="Limnotrack"></div></header>
+  <section id="shelf" aria-label="Choose a lake"><div id="bowls"></div>
+    <p class="fine">Left to right: fewer to more nutrients <button type="button" class="i" data-i="trophic" aria-label="About trophic state">i</button> Lakes are drawn to scale, with depth stretched. <button type="button" id="allbtn">Compare all lakes</button></p></section>
+</main>
+
+<main id="all" hidden><div class="wrap">
+  <button id="allback" type="button">← Map</button>
+  <h1>All lakes</h1><p>The trophic level index (TLI) for each lake, from monitoring since 2014 <button type="button" class="i" data-i="trophic" aria-label="About trophic state">i</button></p>
+  <div class="pickers"><span>Sort by</span><div class="seg" role="group" aria-label="Sort by"><button type="button" data-o="tli">Trophic level</button><button type="button" data-o="n">Nitrogen</button><button type="button" data-o="p">Phosphorus</button><button type="button" data-o="chl">Algae</button><button type="button" data-o="c">Clarity</button><button type="button" data-o="depth">Depth</button><button type="button" data-o="area">Size</button></div><span>Scenario</span><div class="seg" id="allscn" role="group" aria-label="Scenario"></div></div><p class="mock" id="allmock">Mock-up: these load cuts are placeholders, not results.</p>
+  <div id="rank" class="wide"></div>
+  <p class="fine" id="rkey"><span id="rnote"></span> Letters show each attribute: <b>N</b> nitrogen, <b>P</b> phosphorus, <b>A</b> algae, <b>C</b> clarity.</p>
+  <h2>Typical values</h2><p>Medians from the same monitoring.</p><div class="scroll"><table id="alltab"></table></div>
+  <h2>How well the models fit</h2><p id="fitsum"></p><div class="scroll"><table id="fittab"></table></div>
+  <p class="fine" id="fitkey"><span><u class="f3"></u>Close match</span><span><u class="f2"></u>Moderate match</span><span><u class="f1"></u>Being refined</span></p>
+  <p class="fine">Compared with monitoring from July 2015 to June 2023. Temperature and oxygen show the typical error. The others show how far the model’s average is above (+) or below (−) the measured average, so ups and downs can cancel out. Lake Keretā isn’t modelled.</p>
+</div></main>
+
+<main id="project" hidden><div class="wrap">
+  <button id="projback" type="button">← Map</button>
+  <h1>About the project</h1>
+  <p class="lead">Monitoring shows how a lake is doing on the day it’s sampled. Models help us see what happens in between, and how the lake might respond if its catchment changed.</p>
+  <h2>Why model the lakes?</h2>
+  <p>Algae and clarity in lakes respond to the nutrients coming off the land, the nutrients released from the lakebed, and how the water warms and mixes. The balance differs between lakes, so the same change on land can have quite different results. Auckland Council’s Healthy Waters team and Limnotrack are modelling each lake to understand what drives its water quality, and which changes would make the most difference.</p>
+  <h2>How it works</h2>
+  <ol>
+    <li><b>Catchment model</b>Weather records and the council’s Freshwater Management Tool estimate how much water, nitrogen, phosphorus and sediment reach each lake every day.</li>
+    <li><b>Lake model</b>A model called GLM-AED simulates the lake from surface to bed: its temperature, mixing, oxygen, nutrients and algae.</li>
+    <li><b>Calibration and validation</b>We run each model many times, adjusting it until it best matches the council’s monitoring.</li>
+    <li><b>Scenarios</b>Next, we’ll change the nutrients coming off the land and see how each lake responds over time.</li>
+  </ol>
+  <h2>Reading the results</h2>
+  <p>This app presents results from complex computer simulations of lake catchments and water quality. No model is perfect, and lake models simulate temperature and oxygen more closely than chemistry and biology. Each lake’s page shows its monitoring data and how well the model fits. Lake Keretā is too shallow for this model, so it has monitoring data only.</p>
+  <button type="button" id="projall">Compare all lakes</button>
+</div></main>
+
+<main id="story" hidden>
+  <button id="back" type="button">← Map</button>
+  <button id="dive" type="button" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="pinned" aria-hidden="true"><span></span></div>
+  <div id="gauge" aria-hidden="true"><i></i><b></b></div>
+  <section class="hero"><button type="button" class="inset" aria-label="Back to the region map"></button><div><h1 id="name"></h1><p id="verdict"></p><div id="scale"></div><ul id="facts"></ul><div class="links"></div></div></section>
+
+  <section class="about" id="about"><div class="wrap"><h2>About this lake</h2><p id="eco"></p><p id="eco2"></p><details><summary>Sources</summary><ul id="eco-src"></ul></details></div></section>
+
+  <section class="measured" id="measured"><div class="wrap">
+    <h2>Monitoring data</h2>
+    <div class="seg" id="obs-tabs" role="group" aria-label="Measurement"></div>
+    <h3 id="obs-name"></h3><p id="obs-text"></p>
+    <div id="obs"></div><div id="obs-key"></div>
+    <p class="fine">Auckland Council monitoring, water samples and depth profiles, checked for errors. <button type="button" id="obs-csv">Download this data</button></p>
+  </div></section>
+
+  <section class="year" id="year"><div class="wrap">
+    <div class="head"><h2 id="year-title"></h2><div class="seg" role="group" aria-label="Show"><button type="button" data-v="temp" aria-pressed="true">Temperature</button><button type="button" data-v="oxy" aria-pressed="false">Oxygen</button><button type="button" data-v="chl" aria-pressed="false">Chlorophyll-a</button><button type="button" data-v="tn" aria-pressed="false">Nitrogen</button><button type="button" data-v="tp" aria-pressed="false">Phosphorus</button></div></div>
+    <p id="year-text"></p>
+    <div class="cut"><canvas id="lake" role="img" aria-label="Slice through the lake, animated through a year"></canvas>
+      <div class="now"><strong id="month"></strong><span>Top <b id="top"></b></span><span>Bottom <b id="bot"></b></span></div>
+      <div class="key"><span id="kn"></span><span id="k0"></span><canvas id="ramp" width="120" height="10"></canvas><span id="k1"></span></div></div>
+    <div class="play"><button id="play" type="button" aria-label="Play"></button>
+      <div class="strip"><canvas id="strip"></canvas><span class="sd">0 m</span><span class="sd" id="sd1"></span><input id="day" type="range" min="0" max="1" value="0" step="any" aria-label="Day of the year"><div id="months" aria-hidden="true"></div></div></div>
+    <div class="span"><div class="seg" role="group" aria-label="Playback length"><button type="button" data-span="year">One year</button><button type="button" data-span="long">All years</button></div><p class="fine">Modelled, <span id="yr"></span> <button type="button" class="i" data-i="model" aria-label="About the lake model">i</button></p></div>
+  </div></section>
+
+  <section class="land" id="land"><button type="button" class="inset" aria-label="Back to the region map"></button><div class="card">
+    <h2 id="land-title"></h2><p id="land-text"></p><div class="links"></div>
+    <div class="seg" role="group" aria-label="Nutrient"><button type="button" data-l="n" aria-pressed="true">Nitrogen</button><button type="button" data-l="p" aria-pressed="false">Phosphorus</button></div>
+    <div id="bars" class="keyed"></div><p class="fine">Estimated from typical losses for each land use.</p>
+  </div></section>
+
+  <section class="whatif" id="whatif"><div class="wrap">
+    <h2>Scenarios</h2><p class="mock">Mock-up: these load cuts and timings are placeholders, not results.</p>
+    <div class="seg" id="scn" role="group" aria-label="Scenario"></div>
+    <label for="cut"><output id="cutout"></output> less nitrogen and phosphorus from the catchment</label>
+    <input id="cut" type="range" min="0" max="70" step="5" value="20">
+    <div id="tiles" role="group" aria-label="Result in 2060"></div>
+    <div id="fan"></div>
+    <h3>Trophic level index in 2060</h3><div id="wscale"></div>
+    <p class="fine">The response uses published relationships across New Zealand lakes until our scenario runs are done.</p>
+  </div></section>
+
+  <section class="sure" id="sure"><div class="wrap"><h2>How well does the model fit?</h2><p id="sure-text"></p><div id="grades"></div>
+    <div class="ends2"><button id="next" type="button"></button><button id="cmp" type="button">Compare all lakes</button></div></div></section>
+</main>
+<script crossorigin src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="js/measured.js"></script>
+<script src="js/extra.js"></script>
+<script src="js/main.js"></script>
+</body></html>
