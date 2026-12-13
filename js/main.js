@@ -2,7 +2,7 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); });
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const { CLASSES, cls, scale, iBtn, steady } = Lakes, LU = Extra.LU;
+  const { CLASSES, cls, tname, tband, period, scale, iBtn, steady } = Lakes, LU = Extra.LU;
   const [meta, ti, bi] = await Promise.all([json("data/lakes.json"), json("terrain/index.json").catch(() => ({ tiles: [] })), json("bathy/index.json").catch(() => ({ tiles: [] }))]);
   const lakes = meta.lakes.slice().sort((a, b) => a.tli - b.tli);
   let lake = null, data = null;
@@ -84,7 +84,7 @@
   $("#finding").textContent = `${lakes.length} lakes, from coastal dunes to a volcanic crater. Choose one to dive in.`;
   $("#bowls").innerHTML = lakes.map(l => {
     const w = Math.sqrt(l.area) * 14, h = l.depth * 2, c = CLASSES[cls(l.tli)];
-    return `<button type="button" class="bowl" data-lid="${l.lid}"><b>${l.name}</b><span><i style="background:${c[1]}"></i>${c[0]}</span><svg width="${w}" height="${h}" aria-hidden="true"><path d="${bowl(l, w, h)}" fill="${c[1]}"/></svg></button>`;
+    return `<button type="button" class="bowl" data-lid="${l.lid}"><b>${l.name}</b><span><i style="background:${c[1]}"></i>${tname(l)}</span><svg width="${w}" height="${h}" aria-hidden="true"><path d="${bowl(l, w, h)}" fill="${c[1]}"/></svg></button>`;
   }).join("");
   $$(".bowl").forEach(b => { b.onclick = () => go(+b.dataset.lid); });
   // pointing at a lake on the shelf picks it out on the map, and the other way round
@@ -182,7 +182,8 @@
     const land = l.land[0].ha >= 99.5 ? `almost entirely ${l.land[0].g.toLowerCase()}` : `mostly ${list(big)}`;
     const mon = m.monthly ? `Water samples have been taken on ${N} days since ${yr(m.from)}, and Auckland Council now visits about once a month.` : `Water samples were taken on ${N} days between ${yr(m.from)} and ${yr(m.to)}. It isn\u2019t in the current monthly programme.`;
     const low = m.nlow >= 5 && l.depth > 3 ? (m.low >= .5 ? " In summer, its bottom water usually has little oxygen (under 2 mg/L)." : m.low <= .15 ? " Its bottom water usually stays oxygenated through summer." : "") : "";
-    return `The lake is ${c}, with a trophic level index of ${l.tli.toFixed(1)}. Its catchment is ${land}.${low} ${mon}`;
+    const ts = l.border ? `on the border between ${CLASSES[l.border - 2][0].toLowerCase()} and ${CLASSES[l.border - 1][0].toLowerCase()}` : c;
+    return `The lake is ${ts}, with a trophic level index of ${l.tli.toFixed(1)} (${period(l)}). Its catchment is ${land}.${low} ${mon}`;
   }
 
   // ---- open a lake
@@ -190,8 +191,8 @@
   async function open(l) {
     lake = l; data = null; view = "hero"; setPlay(false); document.body.className = ""; $("#home").hidden = $("#all").hidden = $("#project").hidden = true; $("#story").hidden = false; scrollTo(0, 0); document.title = "Lake " + l.name;
     const rank = lakes.indexOf(l) + 1, n = lakes.length, nf = x => Math.round(x).toLocaleString("en-NZ");
-    $("#name").textContent = "Lake " + l.name; $("#scale").innerHTML = scale(l.tli, `${CLASSES[cls(l.tli)][0]}, ${l.tli.toFixed(1)}`);
-    const c = CLASSES[cls(l.tli)]; $("#verdict").innerHTML = `${/^Olig/.test(c[0]) ? "An" : "A"} ${c[0].toLowerCase()} lake, with ${c[2]} nutrients ${iBtn("trophic", "trophic state")}`;
+    $("#name").textContent = "Lake " + l.name; $("#scale").innerHTML = scale(l.tli, `${tname(l)}, ${l.tli.toFixed(1)}`, tband(l));
+    const c = CLASSES[cls(l.tli)], b = l.border && [CLASSES[l.border - 2], CLASSES[l.border - 1]]; $("#verdict").innerHTML = `${b ? `On the ${b[0][0].toLowerCase()}–${b[1][0].toLowerCase()} border, with ${b[0][2]} to ${b[1][2]} nutrients` : `${/^Olig/.test(c[0]) ? "An" : "A"} ${c[0].toLowerCase()} lake, with ${c[2]} nutrients`} ${iBtn("trophic", "trophic state")}`;
     $("#facts").innerHTML = `<li>${nf(l.depth)} m deep</li><li>${nf(l.area)} hectares</li><li>${l.type === "volcanic" ? "In a volcanic crater" : "A dune lake"}</li>`;
     $$(".links").forEach(b => { b.innerHTML = links(l).map(x => `<button type="button" data-link="${x.l.lid}">${x.stream ? (x.up ? "Fed by" : "Feeds") : x.up ? "Downstream of" : "Upstream of"} Lake ${x.l.name} →</button>`).join(""); }); $$("[data-link]").forEach(b => { b.onclick = () => go(b.dataset.link); });
     $("#pinned span").textContent = "Lake " + l.name; $("#eco2").textContent = summary(l);

@@ -5,9 +5,14 @@ window.Lakes = (() => {
   const CLASSES = [["Microtrophic", "#8fd0ff", "very low"], ["Oligotrophic", "#5cbce0", "low"], ["Mesotrophic", "#4dbda6", "moderate"],
                    ["Eutrophic", "#6fbf73", "high"], ["Supertrophic", "#a3c455", "very high"], ["Hypertrophic", "#d0cb52", "extremely high"]];
   const cls = t => Math.min(5, Math.max(0, Math.ceil(t) - 2));
+  // a lake whose index is within its year-to-year spread of a class boundary is "on the border" (lake.border = that boundary)
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const period = l => { const f = d => `${MONTHS[+d.slice(5) - 1]} ${d.slice(0, 4)}`; return `${f(l.tli_years.from)} to ${f(l.tli_years.to)}`; };
+  const tname = l => l.border ? `${CLASSES[l.border - 2][0]}–${CLASSES[l.border - 1][0].toLowerCase()}` : CLASSES[cls(l.tli)][0];
+  const tband = l => [l.tli - l.tli_se, l.tli + l.tli_se];
   const spot = t => Math.min(99, Math.max(1, (t - 1) / 6 * 100));
   function scale(t, label, band) {
-    return `<div class="tli">${band ? `<div class="band" style="left:${spot(band[0])}%;width:${Math.max(2, spot(band[1]) - spot(band[0]))}%"></div>` : ""}<em style="left:${Math.min(84, Math.max(16, spot(t)))}%">${label}</em><i style="left:${spot(t)}%"></i><div class="segs">${CLASSES.map(c => `<div style="background:${c[1]}" title="${c[0]}"></div>`).join("")}</div><div class="ends"><span>Fewer nutrients</span><span>More nutrients</span></div></div>`;
+    return `<div class="tli">${band ? `<div class="band" style="left:${spot(band[0])}%;width:${Math.max(2, spot(band[1]) - spot(band[0]))}%"></div>` : ""}<em style="left:${spot(t)}%;transform:translateX(-${spot(t)}%)">${label}</em><i style="left:${spot(t)}%"></i><div class="segs">${CLASSES.map(c => `<div style="background:${c[1]}" title="${c[0]}"></div>`).join("")}</div><div class="ends"><span>Fewer nutrients</span><span>More nutrients</span></div></div>`;
   }
 
   // Hold elements at the height of their tallest state, so switching tabs doesn't move the page
@@ -21,8 +26,9 @@ window.Lakes = (() => {
   let current = null;
   const INFO = {
     trophic: ["Trophic state", () => `<p>Trophic state describes how much plant and algal growth a lake supports. It depends mostly on nutrients.</p>
-      <table>${CLASSES.map((c, i) => `<tr class="${current && cls(current.tli) === i ? "here" : ""}"><td><u style="background:${c[1]}"></u></td><th>${c[0]}</th><td>${i === 5 ? "6 and over" : i === 0 ? "under 2" : `${i + 1}–${i + 2}`}</td><td>${c[2]} nutrients</td></tr>`).join("")}</table>
-      <p>The number is the <b>trophic level index</b> (TLI). New Zealand uses it to compare lakes. Ours averages three measurements: nitrogen, phosphorus and chlorophyll-a, sampled since 2014.${current ? ` For Lake ${current.name} it is <b>${current.tli.toFixed(1)}</b>.` : ""}</p>
+      <table>${CLASSES.map((c, i) => `<tr class="${current && (current.border ? i === current.border - 2 || i === current.border - 1 : cls(current.tli) === i) ? "here" : ""}"><td><u style="background:${c[1]}"></u></td><th>${c[0]}</th><td>${i === 5 ? "6 and over" : i === 0 ? "under 2" : `${i + 1}–${i + 2}`}</td><td>${c[2]} nutrients</td></tr>`).join("")}</table>
+      <p>The number is the <b>trophic level index</b> (TLI). New Zealand uses it to compare lakes. Ours uses three measurements from surface samples: nitrogen, phosphorus and chlorophyll-a. We work it out for each year from July to June, then average the latest five years to June 2025.${current ? ` For Lake ${current.name} that is <b>${current.tli.toFixed(1)}</b>, from ${period(current)}${current.tli_years.n < 5 ? `, the only years with enough samples` : ""}.` : ""}</p>
+      <p>The index moves from year to year. When that spread puts a lake close to the line between two classes, we say it’s on the border between them.</p>
       <p>Some lakes are naturally richer than others. Shallow lakes and lakes with large catchments tend to sit further up the scale.</p>`],
     chl: ["Chlorophyll-a", () => "<p>The main pigment in algae, used as a measure of algal biomass. It’s reported in milligrams per cubic metre (mg/m³).</p><p>Algae vary through the year with light, warmth and nutrients, so single samples jump around. The line shows the median of each year’s surface samples.</p>"],
     tn: ["Total nitrogen", () => "<p>All the nitrogen in the water: dissolved forms such as nitrate and ammonium, plus nitrogen held in algae and other particles. Plants and algae need it to grow.</p><p>It reaches lakes from soils, animal waste, fertiliser, rain and the lakebed.</p>"],
@@ -105,5 +111,5 @@ window.Lakes = (() => {
   };
   box.onpointerleave = hide;
   const ro = new ResizeObserver(draw); ro.observe(box);
-  return { CLASSES, cls, scale, show, iBtn, steady };
+  return { CLASSES, cls, tname, tband, period, scale, show, iBtn, steady };
 })();
