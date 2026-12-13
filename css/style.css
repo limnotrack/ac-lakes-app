@@ -126,7 +126,7 @@ dialog .here th,dialog .here td{font-weight:700;background:#04242b14}
 dialog u{display:block;width:18px;height:18px;border-radius:50%;margin-left:6px}
 #info-x{border:0;border-radius:99px;background:var(--deep);color:var(--pale);font-weight:700;padding:10px 24px;min-height:44px}
 .measured{background:linear-gradient(var(--mid),var(--deep))}
-#obs-tabs{margin:22px 0 24px;flex-wrap:wrap;border-radius:24px}
+#obs-tabs,#year-tabs{margin:22px 0 24px;flex-wrap:wrap;border-radius:24px}
 h3{font-size:20px;margin:0 0 4px}
 #obs-text{margin-bottom:14px}
 #obs{position:relative;height:clamp(280px,42vh,400px)}
@@ -247,7 +247,6 @@ body.home .linklab{display:none}
 .pin.dot i{width:10px;height:10px;background:var(--c);border:1.5px solid #fff}
 .pin svg{filter:drop-shadow(0 0 1px #000)}
 .head{flex-direction:column;align-items:flex-start;flex-wrap:nowrap}
-#year .head h2{white-space:nowrap}
 .span{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:10px}
 #months{position:relative;height:20px}
 #months.long span{position:absolute;transform:translateX(-50%)}
@@ -256,7 +255,6 @@ body.home .linklab{display:none}
 .whatif output{display:inline-block;min-width:2.3em}
 #all .mock{margin:0 0 14px}
 @media(max-width:700px){
-#year .head h2{font-size:clamp(26px,8vw,32px)}
 #obs-key{min-height:80px}
 #months.long span:nth-child(even){display:none}
 }
