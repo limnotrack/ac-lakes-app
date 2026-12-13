@@ -88,17 +88,12 @@ window.Lakes = (() => {
   function hold() { if (obs && $("#obs-text").clientWidth) steady([$("#obs-name"), $("#obs-text")], Object.keys(M).filter(k => obs[k] && obs[k].t.length), words, key); }
   addEventListener("resize", hold);
   const quart = (a, q) => { const s = [...a].sort((x, y) => x - y), p = q * (s.length - 1), i = Math.floor(p); return s[i] + ((s[i + 1] ?? s[i]) - s[i]) * (p - i); };
-  function csv(l) {
-    const d = obs[key], prof = key in PROF || !!d.c;
-    const rows = [["date", ...(prof ? ["depth_m"] : []), `${M[key][1].replace(/ /g, "_").toLowerCase()} (${M[key][2]})`], ...d.t.map((t, i) => [t, ...(prof ? [d.z[i]] : []), d.v[i]])];
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + rows.map(r => r.join(",")).join("\n")], { type: "text/csv" })); a.download = `${l.name.replace(/ /g, "_")}_${key}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
   async function show(l) {
     current = l; if (!l) { obs = null; return; }
     obs = null; $("#obs").innerHTML = ""; const r = await fetch(`data/obs_${l.lid}.json`); if (!r.ok) throw new Error("No measurements file"); const o = await r.json(); if (current !== l) return;
     obs = o; const ks = Object.keys(M).filter(k => o[k] && o[k].t.length);
     $("#obs-tabs").innerHTML = ks.map(k => `<button type="button" data-m="${k}">${M[k][0]}</button>`).join(""); $$("[data-m]").forEach(b => { b.onclick = () => pick(b.dataset.m); });
-    $("#obs-csv").onclick = () => csv(l); pick(ks[0]); hold(); document.fonts.ready.then(hold);
+    pick(ks[0]); hold(); document.fonts.ready.then(hold);
   }
   const box = $("#obs"), hide = () => { if ($("#tip")) { $("#tip").hidden = true; $("#dot").setAttribute("visibility", "hidden"); } };
   box.onpointermove = e => {
