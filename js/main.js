@@ -50,7 +50,7 @@
     };
     map.on("moveend", () => { if (!lake) place(); });
     lakes.forEach(l => {
-      const e = document.createElement("button"); e.className = "pin"; e.dataset.pin = l.lid; e.innerHTML = `<i style="--c:${CLASSES[cls(l.tli)][1]}"></i>`; e.title = l.name; e.setAttribute("aria-label", "Lake " + l.name); e.onclick = () => go(l.lid);
+      const e = document.createElement("button"); e.className = "pin"; e.dataset.pin = l.lid; e.innerHTML = `<i style="--c:${CLASSES[cls(l.tli)][1]}"></i>`; e.title = l.name; e.setAttribute("aria-label", l.name); e.onclick = () => go(l.lid);
       pins.push([l, e, new maplibregl.Marker({ element: e, opacityWhenCovered: "1" }).setLngLat(l.centroid).addTo(map)]);
     });
   } catch (e) { console.warn("Map unavailable", e); }
@@ -62,7 +62,7 @@
     set(); Extra.landuse(!!lake && v === "land");
     linked.splice(0).forEach(m => m.remove()); const ln = lake ? links(lake) : [];
     map.setFilter("linkl", ["in", "lid", ...ln.map(x => x.l.lid)]);
-    ln.forEach(x => { const el = document.createElement("div"); el.className = "linklab"; el.textContent = `Lake ${x.l.name}, ${x.up ? "upstream" : "downstream"}`; linked.push(new maplibregl.Marker({ element: el, anchor: "bottom", opacityWhenCovered: "1" }).setLngLat(x.l.centroid).addTo(map)); });
+    ln.forEach(x => { const el = document.createElement("div"); el.className = "linklab"; el.textContent = `${x.l.name}, ${x.up ? "upstream" : "downstream"}`; linked.push(new maplibregl.Marker({ element: el, anchor: "bottom", opacityWhenCovered: "1" }).setLngLat(x.l.centroid).addTo(map)); });
     // fly flat, then raise the hills on arrival: MapLibre's eases over terrain drift off target and can throw
     const turn = ++flight; map.stop(); map.setTerrain(null); map.setPadding({ top: 0, left: 0, right: 0, bottom: 0 });
     map.once("moveend", () => { if (turn === flight && lake) map.setTerrain({ source: "dem", exaggeration: 1.5 }); });
@@ -170,7 +170,7 @@
     const name = nut === "n" ? "nitrogen" : "phosphorus", d = lake.land.filter(x => x.ha >= 1 || x[nut] >= 1).sort((a, b) => b[nut] - a[nut]), mx = Math.max(...d.flatMap(x => [x.ha, x[nut]])), t = d[0];
     $("#bars").innerHTML = d.slice(0, 5).map(x => `<div class="bar"><span><q style="background:${LU[x.g]}"></q>${x.g}</span><div><u style="width:${x[nut] / mx * 100}%;background:#ffb38a"></u><small>${Math.round(x[nut])}% of the ${name}</small><u style="width:${x.ha / mx * 100}%;background:#8fb8b4"></u><small>${Math.round(x.ha)}% of the land</small></div></div>`).join("");
     $("#land-title").textContent = "Where the lake’s nutrients come from";
-    $("#land-text").textContent = `${t.g} covers ${Math.round(t.ha)}% of the land draining to the lake and supplies about ${Math.round(t[nut])}% of the land’s ${name}, the largest share.` + (lake.stream ? ` Water also arrives from Lake ${lake.upstream}, upstream.` : "") + links(lake).filter(x => !x.up && x.stream).map(x => ` Outflow from here feeds Lake ${x.l.name}.`).join("");
+    $("#land-text").textContent = `${t.g} covers ${Math.round(t.ha)}% of the land draining to the lake and supplies about ${Math.round(t[nut])}% of the land’s ${name}, the largest share.` + (lake.stream ? ` Water also arrives from ${lake.upstream}, upstream.` : "") + links(lake).filter(x => !x.up && x.stream).map(x => ` Outflow from here feeds ${x.l.name}.`).join("");
   }
   function showNut(v) { nut = v; $$("[data-l]").forEach(x => x.setAttribute("aria-pressed", x.dataset.l === v)); bars(); }
   $$("[data-l]").forEach(b => { b.onclick = () => showNut(b.dataset.l); });
@@ -189,13 +189,13 @@
   // ---- open a lake
   const GRADE = { good: ["Close match", 3], fair: ["Moderate match", 2], poor: ["Being refined", 1] };
   async function open(l) {
-    lake = l; data = null; view = "hero"; setPlay(false); document.body.className = ""; $("#home").hidden = $("#all").hidden = $("#project").hidden = true; $("#story").hidden = false; scrollTo(0, 0); document.title = "Lake " + l.name;
+    lake = l; data = null; view = "hero"; setPlay(false); document.body.className = ""; $("#home").hidden = $("#all").hidden = $("#project").hidden = true; $("#story").hidden = false; scrollTo(0, 0); document.title = l.name;
     const rank = lakes.indexOf(l) + 1, n = lakes.length, nf = x => Math.round(x).toLocaleString("en-NZ");
-    $("#name").textContent = "Lake " + l.name; $("#scale").innerHTML = scale(l.tli, `${tname(l)}, ${l.tli.toFixed(1)}`, tband(l));
+    $("#name").textContent = l.name; $("#scale").innerHTML = scale(l.tli, `${tname(l)}, ${l.tli.toFixed(1)}`, tband(l));
     const c = CLASSES[cls(l.tli)], b = l.border && [CLASSES[l.border - 2], CLASSES[l.border - 1]]; $("#verdict").innerHTML = `${b ? `On the ${b[0][0].toLowerCase()}–${b[1][0].toLowerCase()} border, with ${b[0][2]} to ${b[1][2]} nutrients` : `${/^Olig/.test(c[0]) ? "An" : "A"} ${c[0].toLowerCase()} lake, with ${c[2]} nutrients`} ${iBtn("trophic", "trophic state")}`;
     $("#facts").innerHTML = `<li>${nf(l.depth)} m deep</li><li>${nf(l.area)} hectares</li><li>${l.type === "volcanic" ? "In a volcanic crater" : "A dune lake"}</li>`;
-    $$(".links").forEach(b => { b.innerHTML = links(l).map(x => `<button type="button" data-link="${x.l.lid}">${x.stream ? (x.up ? "Fed by" : "Feeds") : x.up ? "Downstream of" : "Upstream of"} Lake ${x.l.name} →</button>`).join(""); }); $$("[data-link]").forEach(b => { b.onclick = () => go(b.dataset.link); });
-    $("#pinned span").textContent = "Lake " + l.name; $("#eco2").textContent = summary(l);
+    $$(".links").forEach(b => { b.innerHTML = links(l).map(x => `<button type="button" data-link="${x.l.lid}">${x.stream ? (x.up ? "Fed by" : "Feeds") : x.up ? "Downstream of" : "Upstream of"} ${x.l.name} →</button>`).join(""); }); $$("[data-link]").forEach(b => { b.onclick = () => go(b.dataset.link); });
+    $("#pinned span").textContent = l.name; $("#eco2").textContent = summary(l);
     $("#about").hidden = !l.eco; if (l.eco) { $("#eco").textContent = l.eco.text; $("#about details").open = false; $("#eco-src").innerHTML = l.eco.src.map(([t, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</li>`).join(""); }
     $("#year").hidden = !l.model; span = "year"; showVar("temp"); showNut("n"); Extra.open(l);
     $("#sure-text").textContent = l.model ? "We compare the model with years of measurements from the lake. The match is closer for some things than others, and it will improve as we refine it." : "This lake is too shallow for our model, so what we show comes from measurements.";
