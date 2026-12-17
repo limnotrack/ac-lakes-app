@@ -346,3 +346,11 @@ body:not(.home) #draft span{display:none}
 #fittab .sm{display:inline}
 #fittab small{font-size:11px}
 }
+/* previous / next lake (17 Dec 2026) */
+.lnav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;pointer-events:auto}
+.step{background:#04242bb3;border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:36px;font-size:14px;font-weight:600;line-height:1.2}
+.step:hover,.step:focus-visible{background:var(--pale);color:var(--deep)}
+#pinned .step{margin-left:14px;padding:0;width:38px;height:38px;min-height:0;font-size:22px;line-height:1;flex:none}
+#pinned .step[data-step="-1"]{margin-left:auto}
+#pinned span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.lnav .step{font-size:13px;padding:5px 11px;min-height:34px}#pinned .step{width:34px;height:34px;margin-left:8px}}

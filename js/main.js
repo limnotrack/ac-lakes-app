@@ -14,16 +14,31 @@
   const homePad = () => innerWidth < 700 ? { top: ($("#home header").offsetHeight || 260) - 60, bottom: ($("#shelf").offsetHeight || 260) - 20, left: 30, right: 30 } : { top: 95, bottom: Math.max(($("#shelf").offsetHeight || 280) - 20, 150), left: innerWidth * .45, right: 60 };
   try {
     const get = (u, c) => fetch(u, { signal: c.signal }).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
-    maplibregl.addProtocol("acterrain", async (p, c) => { const k = p.url.replace("acterrain://", ""); return { data: await get(patched.has(k) ? `terrain/${k}.png` : `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${k}.png`, c) }; });
+    // terrain: local tiles where the lake beds are spliced in (to z16 around the lakes), else AWS (to z15). A z16 tile that
+    // isn't local is the z15 parent's quadrant scaled up 2x without smoothing (Terrarium values must not be interpolated).
+    const tsrc = k => patched.has(k) ? `terrain/${k}.png` : `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${k}.png`;
+    const upQuad = async (buf, qx, qy) => {
+      const bmp = await createImageBitmap(new Blob([buf]), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+      const cv = new OffscreenCanvas(256, 256), cx = cv.getContext("2d"); cx.imageSmoothingEnabled = false;
+      cx.drawImage(bmp, qx * 128, qy * 128, 128, 128, 0, 0, 256, 256); return (await cv.convertToBlob({ type: "image/png" })).arrayBuffer();
+    };
+    maplibregl.addProtocol("acterrain", async (p, c) => {
+      const k = p.url.replace("acterrain://", ""), [z, x, y] = k.split("/").map(Number);
+      if (z <= 15 || patched.has(k)) return { data: await get(tsrc(k), c) };
+      return { data: await upQuad(await get(tsrc(`15/${x >> 1}/${y >> 1}`), c), x & 1, y & 1) };
+    });
     maplibregl.addProtocol("acbathy", async (p, c) => { const k = p.url.replace("acbathy://", ""); return { data: bathy.has(k) ? await get(`bathy/${k}.png`, c) : CLEAR.slice(0) }; });
     map = new maplibregl.Map({ container: "map", bounds: HOME, fitBoundsOptions: { padding: homePad() }, maxPitch: 75, interactive: false, attributionControl: { compact: true },
       style: { version: 8,
         sources: {
           img: { type: "raster", tileSize: 256, maxzoom: 18, tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], attribution: "Imagery © Esri, Maxar, Earthstar Geographics" },
-          dem: { type: "raster-dem", tiles: ["acterrain://{z}/{x}/{y}"], encoding: "terrarium", tileSize: 256, maxzoom: 15 },
+          dem: { type: "raster-dem", tiles: ["acterrain://{z}/{x}/{y}"], encoding: "terrarium", tileSize: 256, maxzoom: 16 },
           bathy: { type: "raster", tiles: ["acbathy://{z}/{x}/{y}"], tileSize: 256, minzoom: 11, maxzoom: 17, bounds: [174.15, -37.32, 174.85, -36.12] },
+          contours: { type: "geojson", data: "data/contours.geojson" },
           lakes: { type: "geojson", data: "data/lakes.geojson" }, region: { type: "geojson", data: "data/boundary.geojson" }, catch: { type: "geojson", data: "data/catchments.geojson" } },
         layers: [{ id: "bg", type: "background", paint: { "background-color": "#04242b" } }, { id: "img", type: "raster", source: "img" }, { id: "bathy", type: "raster", source: "bathy" },
+          { id: "contours", type: "line", source: "contours", minzoom: 12.5, paint: { "line-color": "#e3f5f0",
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.5, ["case", ["get", "major"], .75, .45]], "line-width": ["case", ["get", "major"], 1.3, .7] } },
           { id: "region", type: "line", source: "region", maxzoom: 11, paint: { "line-color": "#d5dad8", "line-width": .8, "line-opacity": .28 } },
           { id: "catch", type: "fill", source: "catch", paint: { "fill-color": "#fff", "fill-opacity": .1 }, filter: ["==", "lid", -1] },
           { id: "catchl", type: "line", source: "catch", paint: { "line-color": "#fff", "line-width": 2.5 }, filter: ["==", "lid", -1] },
@@ -203,7 +218,9 @@
       const [w, q] = GRADE[l.sure[k]];
       return `<div><svg viewBox="0 0 120 40" aria-hidden="true">${[0, 1, 2].map(i => `<circle cx="${18 + i * 40}" cy="20" r="14" fill="${i < q ? "#7fe0cd" : "#ffffff24"}"/>`).join("")}</svg><b>${t}</b>${w}</div>`;
     }).join("");
-    const nx = lakes[rank % n]; $("#next").textContent = "Next: Lake " + nx.name; $("#next").onclick = () => go(nx.lid);
+    const nx = lakes[rank % n], pv = lakes[(rank - 2 + n) % n]; $("#next").textContent = "Next: Lake " + nx.name; $("#next").onclick = () => go(nx.lid);
+    $$(".step").forEach(b => { const t = +b.dataset.step > 0 ? nx : pv; b.onclick = () => go(t.lid); b.title = (+b.dataset.step > 0 ? "Next lake: " : "Previous lake: ") + t.name;
+      b.setAttribute("aria-label", b.title); const s = b.querySelector("span"); if (s) s.textContent = t.name; });
     camera("hero"); gauge(); hint();
     Lakes.show(l).catch(e => console.error(e));
     if (!l.model) return;
@@ -226,6 +243,9 @@
   function allLakes() { home(); $("#home").hidden = true; $("#all").hidden = false; document.title = "All lakes"; Extra.all(); }
   function project() { home(); $("#home").hidden = true; $("#project").hidden = false; document.title = "About the project"; }
   function go(lid) { location.hash = lid ? "/" + lid : "/"; }
+  // left/right arrow keys step between lakes on a lake page (not while a slider, field or button group has focus)
+  addEventListener("keydown", e => { if (!lake || $("#story").hidden || e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    if (e.target.closest?.("input, select, textarea, [role=group], [contenteditable]")) return; $(`.step[data-step="${e.key === "ArrowRight" ? 1 : -1}"]`)?.click(); });
   function route() { const l = lakes.find(x => "#/" + x.lid === location.hash); if (location.hash === "#/all") allLakes(); else if (location.hash === "#/about") project(); else if (l) open(l).catch(e => console.error(e)); else home(); }
   function gauge() {
     if (!lake) return;

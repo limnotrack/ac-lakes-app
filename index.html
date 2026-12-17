@@ -50,9 +50,9 @@
 <main id="story" hidden>
   <button id="back" type="button">← Map</button>
   <button id="dive" type="button" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <div id="pinned" aria-hidden="true"><span></span></div>
+  <div id="pinned" aria-hidden="true"><span></span><button type="button" class="step" data-step="-1" tabindex="-1">‹</button><button type="button" class="step" data-step="1" tabindex="-1">›</button></div>
   <div id="gauge" aria-hidden="true"><i></i><b></b></div>
-  <section class="hero"><button type="button" class="inset" aria-label="Back to the region map"></button><div><h1 id="name"></h1><p id="verdict"></p><div id="scale"></div><ul id="facts"></ul><div class="links"></div></div></section>
+  <section class="hero"><button type="button" class="inset" aria-label="Back to the region map"></button><div><nav class="lnav" aria-label="Other lakes"><button type="button" class="step" data-step="-1">‹ <span></span></button><button type="button" class="step" data-step="1"><span></span> ›</button></nav><h1 id="name"></h1><p id="verdict"></p><div id="scale"></div><ul id="facts"></ul><div class="links"></div></div></section>
 
   <section class="about" id="about"><div class="wrap"><h2>About this lake</h2><p id="eco"></p><p id="eco2"></p><details><summary>Sources</summary><ul id="eco-src"></ul></details></div></section>
 
