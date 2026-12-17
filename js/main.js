@@ -34,9 +34,13 @@
           img: { type: "raster", tileSize: 256, maxzoom: 18, tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], attribution: "Imagery © Esri, Maxar, Earthstar Geographics" },
           dem: { type: "raster-dem", tiles: ["acterrain://{z}/{x}/{y}"], encoding: "terrarium", tileSize: 256, maxzoom: 16 },
           bathy: { type: "raster", tiles: ["acbathy://{z}/{x}/{y}"], tileSize: 256, minzoom: 11, maxzoom: 17, bounds: [174.15, -37.32, 174.85, -36.12] },
+          demhs: { type: "raster-dem", tiles: ["acterrain://{z}/{x}/{y}"], encoding: "terrarium", tileSize: 256, maxzoom: 16 },
           contours: { type: "geojson", data: "data/contours.geojson" },
           lakes: { type: "geojson", data: "data/lakes.geojson" }, region: { type: "geojson", data: "data/boundary.geojson" }, catch: { type: "geojson", data: "data/catchments.geojson" } },
         layers: [{ id: "bg", type: "background", paint: { "background-color": "#04242b" } }, { id: "img", type: "raster", source: "img" }, { id: "bathy", type: "raster", source: "bathy" },
+          // light hillshade (above the depth colours so the lake beds show their relief), fading in as you zoom to a lake
+          { id: "hs", type: "hillshade", source: "demhs", minzoom: 11.5, paint: { "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 11.5, 0, 13, .3],
+            "hillshade-shadow-color": "rgba(6,22,30,0.55)", "hillshade-highlight-color": "rgba(255,255,255,0.18)", "hillshade-accent-color": "rgba(6,22,30,0.25)" } },
           { id: "contours", type: "line", source: "contours", minzoom: 12.5, paint: { "line-color": "#e3f5f0",
             "line-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.5, ["case", ["get", "major"], .75, .45]], "line-width": ["case", ["get", "major"], 1.3, .7] } },
           { id: "region", type: "line", source: "region", maxzoom: 11, paint: { "line-color": "#d5dad8", "line-width": .8, "line-opacity": .28 } },
